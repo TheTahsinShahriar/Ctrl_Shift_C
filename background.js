@@ -26,11 +26,9 @@ chrome.commands.onCommand.addListener(async (command) => {
       },
       args: [url]
     });
-    await showBadge(tab.id);
   } catch {
     // Layer 2: Offscreen Fallback (for chrome:// settings etc)
     await copyViaOffscreen(url);
-    await showBadge(tab.id);
   }
 });
 
@@ -43,12 +41,4 @@ async function copyViaOffscreen(text) {
     });
   }
   chrome.runtime.sendMessage({ target: 'offscreen', type: 'copy', data: text });
-}
-
-async function showBadge(tabId) {
-  try {
-    await chrome.action.setBadgeText({ text: "✓", tabId });
-    await chrome.action.setBadgeBackgroundColor({ color: "#4CAF50", tabId });
-    setTimeout(() => chrome.action.setBadgeText({ text: "", tabId }), 800);
-  } catch (e) { }
 }
