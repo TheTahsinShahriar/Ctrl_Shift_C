@@ -34,16 +34,7 @@ By default, `Ctrl+Shift+C` is often mapped to Chrome's **Inspect Element** featu
 
 As of Manifest V3, service workers (background scripts) have no direct access to the system clipboard. To solve this "at any cost," the extension employs two parallel systems:
 
-```mermaid
-graph TD
-    A[Keyboard Trigger] --> B{Service Worker}
-    B --> C[Layer 1: Script Injection]
-    C -->|Success| D[System Clipboard]
-    C -->|Blocked by CSP/System| E[Layer 2: Offscreen API]
-    E --> F[Offscreen Document]
-    F --> D
-    D --> G[(Success Badge)]
-```
+![Architecture Diagram](architecture.svg)
 
 #### **Layer 1: Script Injection**
 The service worker uses the `scripting` API to inject a temporary `textarea` into the DOM of the active page. This allows the extension to bypass background limitations and use the page's own context to execute a copy command.
@@ -56,9 +47,6 @@ On restricted pages (like `chrome://settings`, the Extension gallery, or a blank
 #### **Manifest V3**
 Strict adherence to the latest extension security standards, using a non-persistent Service Worker that wakes up only when the shortcut is called.
 
-#### **High-Efficiency Badge Logic**
-The badge feedback (`✓`) is tab-specific and clears itself dynamically. This ensures you always know which URL was captured if you are rapidly switching tabs.
-
 #### **SVG-Native Assets**
 Uses `icon.svg` throughout for crisp, resolution-independent rendering on any display density, from standard monitors to 4K+ Retina screens.
 
@@ -67,7 +55,7 @@ Uses `icon.svg` throughout for crisp, resolution-independent rendering on any di
 ## ❓ FAQ
 
 ### **Q: Why is there no popup menu?**
-**A:** True efficiency doesn't need a menu. This extension is designed to be invisible. If the green checkmark appears, the link is in your clipboard. Simple!
+**A:** True efficiency doesn't need a menu. This extension is designed to be invisible. Just hit the shortcut and the link is in your clipboard. Simple!
 
 ### **Q: Does it work on chrome:// pages?**
 **A:** Yes. Unlike many simple extensions, our **Offscreen API** fallback handles restricted pages where normal scripts are blocked by the browser's safety policies.
