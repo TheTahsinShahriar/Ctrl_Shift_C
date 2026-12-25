@@ -1,86 +1,47 @@
 <div align="center">
 
-<img src="icon.svg" alt="Ctrl+Shift+C" width="200" height="200">
+<img src="icon.svg" alt="Ctrl+Shift+C icon" width="96">
 
-# Ctrl+Shift+C — Technical Documentation
+# Ctrl+Shift+C: technical notes
 
-[← Back to Main README](README.md)
+[← Back to the README](README.md)
 
 </div>
 
----
+## How it copies
 
-## Technical Deep Dive
+A Manifest V3 service worker can't use the clipboard, so the extension copies from a page. It has two ways to do that.
 
-### Architecture: The "Nuclear" Dual-Layer Strategy
+![Diagram: the shortcut starts background.js, which copies through the page or through an offscreen document](architecture.svg)
 
-As of Manifest V3, service workers (background scripts) have no direct access to the system clipboard. To solve this "at any cost" while maintaining maximum reliability, the extension employs two parallel execution layers:
+1. **In the page.** `background.js` adds a hidden text box to the current page, copies the address from it and removes it.
+2. **In an offscreen document.** Chrome blocks scripts on its own pages, such as `chrome://settings`, and in the Chrome Web Store. There, the copy runs in a hidden page of the extension, `offscreen.html`.
 
-![Architecture Diagram](architecture.svg)
+The service worker only starts when you press the shortcut.
 
-#### **Layer 1: Script Injection (Primary)**
-The service worker uses the `scripting` API to dynamically inject a temporary `textarea` into the DOM of the active page. This allows the extension to bypass background limitations and use the page's own context to execute a native `copy` command. This is the fastest method and is preferred for 99% of web pages.
+## Change the shortcut
 
-#### **Layer 2: Offscreen Document (Fallback)**
-On restricted pages (like `chrome://settings`, the Chrome Web Store, or a blank tab) where external scripts are blocked by the browser's security policies, the Service Worker automatically initiates an **Offscreen Document**. This hidden document has a full DOM context, satisfying the browser's requirement for user-initiated clipboard writes.
+1. Open `chrome://extensions/shortcuts`.
+2. Find **Ctrl+Shift+C** and select the edit icon next to **Copy current page URL**.
+3. Press the keys you want, for example Alt+C.
 
-### Key Technologies
+Set the scope to **Global** to use the shortcut while another app is in front.
 
-#### **Manifest V3 Runtime**
-Strict adherence to the latest extension security standards. The extension utilizes a non-persistent Service Worker that wakes up only when the shortcut is triggered, ensuring zero impact on browser performance or battery life.
+## Permissions
 
-#### **SVG-Native Rendering**
-Uses `icon.svg` for crisp, resolution-independent rendering on any display density, from standard monitors to 4K+ Retina screens.
+| Permission | Why |
+| --- | --- |
+| `tabs` | To read the address of the current tab |
+| `scripting` and access to all sites | To copy from inside the page |
+| `offscreen` | To copy on pages that block scripts |
+| `clipboardWrite` | To write to the clipboard |
 
-#### **Visual State Feedback**
-The extension interacts with the `action` API to update the extension's badge text and color in real-time, providing immediate visual confirmation (`✓`) without requiring a popup or notification.
+## Files
 
----
-
-## 🚀 Advanced Usage
-
-### Customizing the Shortcut
-
-1. Navigate to `chrome://extensions/shortcuts`.
-2. Locate **Ctrl+Shift+C**.
-3. Under **Copy current page URL**, click the edit icon.
-4. Press your desired key combination (e.g., `Alt+C` or `Ctrl+U`).
-5. Set the scope to **Global** if you want the shortcut to work even when Chrome isn't the focused window.
-
-### 🛠️ Conflict Resolution
-
-By default, `Ctrl+Shift+C` is often mapped to Chrome's **Inspect Element** feature. If the extension doesn't trigger, change the shortcut to `Ctrl+Shift+C` or whatever you want via the steps above.
-
----
-
-## ❓ FAQ
-
-### **Q: Why is there no popup menu?**
-**A:** True efficiency is invisible. This extension is designed for users who want to perform a task without unnecessary UI friction. Hit the keys, and the job is done.
-
-### **Q: Does it work on chrome:// pages?**
-**A:** Yes. Unlike simpler extensions, our **Offscreen API** fallback handles restricted pages where normal content scripts are blocked.
-
-### **Q: Does this track my browsing history?**
-**A:** Absolutely not. The extension only reads the URL of the active tab at the exact moment you trigger the shortcut. No data is stored, and no network requests are ever made.
-
----
-
-## Project Structure
-
-```
-Ctrl_Shift_C/
-├── architecture.svg    # System design & flow diagram
-├── background.js       # Service Worker (Coordinator & Fallback Logic)
-├── icon.png            # Raster icon (Legacy fallback)
-├── icon.svg            # Native vector icon (Main asset)
-├── manifest.json       # Manifest V3 configuration
-├── offscreen.html      # Fallback DOM context for restricted pages
-├── offscreen.js        # Fallback clipboard execution logic
-├── README.md           # Main documentation
-└── README+.md          # Technical Deep Dive
-```
-
----
-
-[← Back to Main README](README.md)
+| File | Job |
+| --- | --- |
+| `manifest.json` | Name, permissions and the default shortcut |
+| `background.js` | Listens for the shortcut and picks how to copy |
+| `offscreen.html`, `offscreen.js` | The hidden page used as the second way |
+| `architecture.svg` | The diagram above |
+| `icon.png`, `icon.svg` | The extension's icon, and the version used in these docs |
